@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* Palette from competition plate colours: the gym's own colour code for weight, reused for status. */
+@theme {
+  --color-chalk: #eef0f2;
+  --color-paper: #ffffff;
+  --color-rubber: #1c2127;
+  --color-steel: #5b6570;
+  --color-line: #d9dde2;
+  --color-plate-blue: #1f4fd1;
+  --color-plate-red: #d42a3c;
+  --color-plate-yellow: #f0b400;
+  --color-plate-green: #17935a;
+  --color-plate-white: #c9ced4;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-plate: 999px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --color-chalk: #15191e;
+      --color-paper: #1d2228;
+      --color-rubber: #e8ebee;
+      --color-steel: #9aa4ae;
+      --color-line: #2d343c;
+      --color-plate-blue: #5b84ff;
+      --color-plate-red: #ff5a6a;
+      --color-plate-green: #33c07f;
+      --color-plate-white: #4a525b;
+    }
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-chalk text-rubber font-sans antialiased;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    letter-spacing: 0.005em;
+    line-height: 1.05;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-plate-blue);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The scoreboard number on the Live screen: the one loud element in the app. */
+.scoreboard {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(6.5rem, 34vw, 11rem);
+  line-height: 0.82;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tick {
+  from {
+    transform: translateY(0.12em);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.tick {
+  animation: tick 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

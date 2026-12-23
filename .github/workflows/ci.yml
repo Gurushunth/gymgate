@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e face_core -e "api[dev]" -e "edge[dev]" tzdata
+      - name: API tests (SQLite)
+        run: cd api && pytest -q
+      - name: Apply migration to Postgres and check it matches the models
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c "create database migrated" -c "create database testdb"
+          psql -h localhost -U postgres -d testdb -c "create extension vector"
+          psql -h localhost -U postgres -d migrated -v ON_ERROR_STOP=1 -f supabase/tests/supabase_stub.sql
+          for f in supabase/migrations/*.sql; do psql -h localhost -U postgres -d migrated -v ON_ERROR_STOP=1 -f "$f"; done
+          cd api
+          MIGRATED_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/migrated pytest -q tests/test_migration_matches_models.py
+          TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5432/testdb pytest -q
+      - name: Edge tests
+        run: cd edge && pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd web && npm ci && npm run build

@@ -1,0 +1,35 @@
+# Copy to config.yaml and fill in. config.yaml is git-ignored because it holds the camera password and device key.
+
+camera:
+  # rtsp://user:password@192.168.1.64:554/Streaming/Channels/102  (sub-stream is usually enough and cheaper)
+  # Also accepts a video file path or a webcam index like 0.
+  source: "rtsp://admin:CHANGE_ME@192.168.1.64:554/Streaming/Channels/102"
+  role: entry            # entry | exit | both
+  fps: 4                 # frames processed per second (3-5 is plenty for a door)
+  max_width: 1280        # frames wider than this are downscaled before detection
+
+api:
+  url: "http://localhost:8000"
+  device_key: "gg_dev_entrance_camera_key"   # from Settings > Cameras in the coach app
+  timeout_seconds: 15
+
+# Where people cross. Two points in frame pixels (after downscaling to max_width).
+# Set with: python -m edge calibrate --source <same source>
+# Leave empty to trigger on appearance instead (good when the camera only sees people walking in).
+line: []                 # e.g. [[320, 420], [960, 420]]
+invert_direction: false  # flip if entries are being counted as exits
+
+trigger: auto            # auto (line if set, else appearance) | line | appearance
+
+recognition:
+  min_face_px: 48              # smaller faces are tracked but not used for matching
+  min_sharpness: 25
+  min_frontal: 0.35
+  samples_per_track: 6         # best N frames kept per person
+  min_votes: 2                 # frames that must agree on the same member
+  unknown_after_samples: 4     # good frames with no match before calling someone unknown
+  # match_threshold and cooldown_minutes come from the gym's settings in the coach app
+
+storage:
+  dir: "./edge-data"           # offline queue and embedding cache (SQLite)
+  save_snapshots: true         # crops for unknown/expired alerts only
